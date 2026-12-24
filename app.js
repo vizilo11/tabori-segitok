@@ -148,7 +148,7 @@ function rajzol() {
 
 function segitokOldal() {
   const taborai = megvoltTaborok();
-  const racs = h('div', { className: 'segitok' });
+  const racs = h('div', { className: 'racs' });
   const darab = h('p', { className: 'halvany', role: 'status' });
 
   function evreIllik(s) {
@@ -221,7 +221,7 @@ function evszuro(taborai, szur) {
 }
 
 function segitoDoboz(s, taborok) {
-  return h('article', { className: `segito szint-${szint(taborok.length)}` },
+  return h('article', { className: `doboz segito szint-${szint(taborok.length)}` },
     h('div', { className: 'nevsor' },
       h('h2', {}, s.nev),
       h('button', { type: 'button', className: 'szoveges', 'aria-label': `${s.nev} szerkesztése`, onclick: () => segitoAblak(segitoje(s.id)) }, 'Szerkesztés')),
@@ -242,20 +242,34 @@ function lenyilo(azonosito, cim, elemek) {
 }
 
 function taborokOldal() {
-  const letszam = new Map();
-  for (const j of allapot.jelenlet) letszam.set(j.taborId, (letszam.get(j.taborId) || 0) + 1);
-  const lista = (taborok) => h('ul', { className: 'taborlista' }, taborok.map((t) => h('li', {},
-    h('a', { href: `#tabor/${t.id}` }, evvel(t)),
-    h('span', { className: 'halvany' }, [t.felnapok && `${t.felnapok} félnap`, `${letszam.get(t.id) || 0} segítő`].filter(Boolean).join(', ')))));
+  const segitoi = new Map(allapot.taborok.map((t) => [t.id, []]));
+  for (const j of allapot.jelenlet) segitoi.get(j.taborId).push(segitoje(j.segitoId));
+  const racs = (taborok, evNelkul) => h('div', { className: 'racs' },
+    taborok.map((t) => taborDoboz(t, segitoi.get(t.id).sort(nevSzerint), evNelkul)));
+
   const tervezett = allapot.taborok.filter((t) => t.allapot === 'tervezett');
-  const megvolt = allapot.taborok.filter((t) => t.allapot === 'megvolt').reverse();
+  const evenkent = new Map();
+  for (const t of allapot.taborok.filter((x) => x.allapot === 'megvolt').reverse()) {
+    evenkent.set(t.ev, [...(evenkent.get(t.ev) || []), t]);
+  }
+  const evek = [...evenkent.keys()].sort((a, b) => b - a); // az év nélküliek (null) a végére kerülnek
 
   return [
     h('div', { className: 'fejsor' }, h('h1', { className: 'rejtett' }, 'Táborok'), h('h2', {}, 'Tábor előtt'), gomb('Új tábor', () => taborAblak(), 'fo')),
-    tervezett.length ? lista(tervezett) : h('p', { className: 'halvany' }, 'Most nincs előkészületben tábor. Az „Új tábor” gombbal indíthatsz egyet.'),
-    h('h2', { className: 'szakasz' }, 'Megvolt'),
-    megvolt.length ? lista(megvolt) : h('p', { className: 'halvany' }, 'Még nincs lezajlott tábor.')
+    tervezett.length ? racs(tervezett) : h('p', { className: 'halvany' }, 'Most nincs előkészületben tábor. Az „Új tábor” gombbal indíthatsz egyet.'),
+    ...evek.flatMap((ev) => [h('h2', { className: 'ev' }, ev ? String(ev) : 'Év nélkül'), racs(evenkent.get(ev), true)])
   ];
+}
+
+function taborDoboz(t, segitok, evNelkul) {
+  return h('article', { className: 'doboz tabor' },
+    h('div', { className: 'nevsor' },
+      h('h3', {}, evNelkul ? t.nev : evvel(t)),
+      h('a', { href: `#tabor/${t.id}`, 'aria-label': `${t.nev} megnyitása` }, 'Megnyitás')),
+    t.felnapok > 0 && h('p', { className: 'halvany' }, `${t.felnapok} félnap`),
+    segitok.length
+      ? lenyilo(`segitok-${t.id}`, `${segitok.length} segítő`, segitok.map((s) => s.nev))
+      : h('p', { className: 'halvany nincs' }, t.allapot === 'megvolt' ? 'Nincs feljegyzett segítő' : 'Még nincs segítő'));
 }
 
 function taborOldal(t) {
