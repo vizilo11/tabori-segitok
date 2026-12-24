@@ -81,7 +81,7 @@ input::placeholder { color: var(--halvany); opacity: 1; }
 .segito { --halvany: #4a5060; --kek: #1b3c85; --piros: #96151a; --vonal: #a3a38f; border: 1px solid rgb(28 42 74 / .22); border-radius: 6px; padding: 1rem; }
 .szint-0 { background: #fff; }
 .szint-1 { background: #fff1a8; }
-.szint-2 { background: #ffcf8f; }
+.szint-2 { background: #e9ff8a; }
 .szint-3 { background: #c3e6b4; }
 .szint-4 { background: #86c987; }
 .szint-5 { background: #1d6538; color: #fff; }
