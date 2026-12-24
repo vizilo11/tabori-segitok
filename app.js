@@ -8,9 +8,9 @@ let mentett = null;          // a táblázat legutóbb kapott állapota
 let sor = Promise.resolve(); // a mentések sorban, egymás után mennek ki
 let fuggoben = 0;
 let kereses = '';
-const evek = new Set();     // a szűréshez kiválasztott évek
-let mindenEvben = false;    // true: mindegyik kiválasztott évben segített
-let evszuroNyitva = false;
+// Az évszűrők állapota. minden: true, ha mindegyik kiválasztott évnek illeszkednie kell.
+const segitoSzuro = { evek: new Set(), minden: false, nyitva: false };
+const taborSzuro = { evek: new Set(), minden: false, nyitva: false };
 const nyitott = new Set(); // a kinyitott listák azonosítói
 
 // A segítők dobozának színe: legalább hány táborban segített. (stilus.css: .szint-0 … .szint-5)
@@ -140,7 +140,8 @@ function rajzol() {
     if (aktiv) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   }
-  $('tartalom').replaceChildren(...(tabor ? taborOldal(tabor) : oldal.startsWith('tabor') ? taborokOldal() : segitokOldal()));
+  $('tartalom').replaceChildren(...(tabor ? taborOldal(tabor) : oldal.startsWith('tabor') ? taborokOldal() : segitokOldal())
+    .filter(Boolean));
 
   // Újrarajzolás után a billentyűzettel dolgozók ott folytathatják, ahol voltak.
   if (aktivNev) document.querySelector(`[data-fokusz="${CSS.escape(aktivNev)}"]`)?.focus({ preventScroll: true });
@@ -152,9 +153,10 @@ function segitokOldal() {
   const darab = h('p', { className: 'halvany', role: 'status' });
 
   function evreIllik(s) {
+    const { evek, minden } = segitoSzuro;
     if (!evek.size) return true;
     const segitett = new Set(taborai.get(s.id).map((t) => t.ev));
-    return mindenEvben ? [...evek].every((ev) => segitett.has(ev)) : [...evek].some((ev) => segitett.has(ev));
+    return minden ? [...evek].every((ev) => segitett.has(ev)) : [...evek].some((ev) => segitett.has(ev));
   }
 
   function szur() {
@@ -171,7 +173,7 @@ function segitokOldal() {
   szur();
   return [
     h('div', { className: 'fejsor' }, h('h1', { className: 'rejtett' }, 'Segítők'), mezo, gomb('Új segítő', () => segitoAblak(), 'fo')),
-    evszuro(taborai, szur),
+    evszuro(segitoSzuro, [...taborai.values()].flat(), szur, ['bármelyik évben segített', 'mindegyik évben segített']),
     h('div', { className: 'listafej' }, darab, allapot.segitok.length > 0 && jelmagyarazat()), racs
   ];
 }
@@ -183,8 +185,10 @@ function jelmagyarazat() {
   }));
 }
 
-function evszuro(taborai, szur) {
-  const valaszthato = [...new Set([...taborai.values()].flat().map((t) => t.ev).filter(Boolean))].sort((a, b) => b - a);
+// Kinyitható évválasztó. A módok feliratait csak ott kell megadni, ahol egy elemhez több év is tartozhat.
+function evszuro(szuro, taborok, szur, modFeliratok) {
+  const { evek } = szuro;
+  const valaszthato = [...new Set(taborok.map((t) => t.ev).filter(Boolean))].sort((a, b) => b - a);
   for (const ev of evek) if (!valaszthato.includes(ev)) evek.delete(ev);
   if (!valaszthato.length) return null;
 
@@ -197,11 +201,11 @@ function evszuro(taborai, szur) {
     }
   }));
   const mod = (felirat, ertek) => h('label', {}, h('input', {
-    type: 'radio', name: 'evmod', checked: mindenEvben === ertek, 'data-fokusz': `evmod-${ertek}`,
-    onchange: () => { mindenEvben = ertek; valtozott(); }
+    type: 'radio', name: 'evmod', checked: szuro.minden === ertek, 'data-fokusz': `evmod-${ertek}`,
+    onchange: () => { szuro.minden = ertek; valtozott(); }
   }), felirat);
-  const modok = h('div', { className: 'evmod', role: 'radiogroup', 'aria-label': 'Több év esetén' },
-    mod('bármelyik évben segített', false), mod('mindegyik évben segített', true));
+  const modok = modFeliratok && h('div', { className: 'evmod', role: 'radiogroup', 'aria-label': 'Több év esetén' },
+    mod(modFeliratok[0], false), mod(modFeliratok[1], true));
   const torles = gomb('Évek törlése', () => {
     evek.clear();
     jelolok.forEach((j) => { j.checked = false; });
@@ -211,12 +215,12 @@ function evszuro(taborai, szur) {
 
   function valtozott() {
     szamlalo.textContent = evek.size ? ` (${evek.size} év kiválasztva)` : ''; // csak becsukva látszik
-    modok.hidden = evek.size < 2;
+    if (modok) modok.hidden = evek.size < 2;
     torles.hidden = !evek.size;
     szur();
   }
   valtozott();
-  return h('details', { className: 'evszuro', open: evszuroNyitva, ontoggle: (e) => { evszuroNyitva = e.target.open; } },
+  return h('details', { className: 'evszuro', open: szuro.nyitva, ontoggle: (e) => { szuro.nyitva = e.target.open; } },
     cim, h('div', { className: 'evek' }, valaszthato.map((ev, i) => h('label', {}, jelolok[i], String(ev)))), modok, torles);
 }
 
@@ -248,21 +252,31 @@ function taborokOldal() {
     taborok.map((t) => taborDoboz(t, segitoi.get(t.id).sort(nevSzerint), evNelkul)));
 
   const tervezett = allapot.taborok.filter((t) => t.allapot === 'tervezett');
-  const evenkent = new Map();
-  for (const t of allapot.taborok.filter((x) => x.allapot === 'megvolt').reverse()) {
-    evenkent.set(t.ev, [...(evenkent.get(t.ev) || []), t]);
+  const megvolt = allapot.taborok.filter((t) => t.allapot === 'megvolt').reverse();
+  const lista = h('div', {});
+  function szur() {
+    const evenkent = new Map();
+    for (const t of megvolt) {
+      if (!taborSzuro.evek.size || taborSzuro.evek.has(t.ev)) evenkent.set(t.ev, [...(evenkent.get(t.ev) || []), t]);
+    }
+    const evek = [...evenkent.keys()].sort((a, b) => b - a); // az év nélküliek (null) a végére kerülnek
+    lista.replaceChildren(...evek.flatMap((ev) => [
+      h('h2', { className: 'ev' }, ev ? String(ev) : 'Év nélkül'), racs(evenkent.get(ev), true)
+    ]));
   }
-  const evek = [...evenkent.keys()].sort((a, b) => b - a); // az év nélküliek (null) a végére kerülnek
+  szur();
 
   return [
     h('div', { className: 'fejsor' }, h('h1', { className: 'rejtett' }, 'Táborok'), h('h2', {}, 'Tábor előtt'), gomb('Új tábor', () => taborAblak(), 'fo')),
     tervezett.length ? racs(tervezett) : h('p', { className: 'halvany' }, 'Most nincs előkészületben tábor. Az „Új tábor” gombbal indíthatsz egyet.'),
-    ...evek.flatMap((ev) => [h('h2', { className: 'ev' }, ev ? String(ev) : 'Év nélkül'), racs(evenkent.get(ev), true)])
+    megvolt.length > 0 && h('h2', { className: 'szakasz' }, 'Megvolt táborok'),
+    evszuro(taborSzuro, megvolt, szur),
+    lista
   ];
 }
 
 function taborDoboz(t, segitok, evNelkul) {
-  return h('article', { className: 'doboz tabor' },
+  return h('article', { className: `doboz tabor ${t.allapot}` },
     h('div', { className: 'nevsor' },
       h('h3', {}, evNelkul ? t.nev : evvel(t)),
       h('a', { href: `#tabor/${t.id}`, 'aria-label': `${t.nev} megnyitása` }, 'Megnyitás')),
