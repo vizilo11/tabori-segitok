@@ -6,7 +6,7 @@
  */
 
 var LAPOK = {
-  segitok: { nev: 'Segítők', fejlec: ['Azonosító', 'Név', 'Email', 'Más nevek'] },
+  segitok: { nev: 'Segítők', fejlec: ['Azonosító', 'Név', 'Más nevek'] },
   taborok: { nev: 'Táborok', fejlec: ['Azonosító', 'Név', 'Félnapok száma', 'Állapot', 'Év'] },
   jelenlet: { nev: 'Jelenlét', fejlec: ['Tábor azonosító', 'Segítő azonosító', 'Félnapok', 'Tábor', 'Segítő'] }
 };
@@ -63,6 +63,11 @@ function lap(leiras) {
 function sorok(leiras) {
   var l = lap(leiras);
   var ertekek = l.getRange(1, 1, Math.max(l.getLastRow(), 1), leiras.fejlec.length).getDisplayValues();
+  // A régebbi táblázatokban volt Email oszlop; emailcímet már nem tárolunk.
+  if (leiras === LAPOK.segitok && ertekek[0][2] === 'Email') {
+    l.deleteColumn(3);
+    return sorok(leiras);
+  }
   // Régebbi táblázatban még hiányozhat egy később bevezetett oszlop fejléce.
   if (ertekek.shift().indexOf('') >= 0) {
     l.getRange(1, 1, 1, leiras.fejlec.length).setValues([leiras.fejlec]).setFontWeight('bold');
@@ -80,7 +85,7 @@ function beolvas() {
 
   var a = uresAllapot();
   sorok(LAPOK.segitok).forEach(function (s) {
-    if (tisztit(s[1])) a.segitok.push({ id: azonosito(s[0]), nev: tisztit(s[1]), email: tisztit(s[2]), masNevek: tisztit(s[3]) });
+    if (tisztit(s[1])) a.segitok.push({ id: azonosito(s[0]), nev: tisztit(s[1]), masNevek: tisztit(s[2]) });
   });
   sorok(LAPOK.taborok).forEach(function (s) {
     if (!tisztit(s[1])) return;
@@ -111,7 +116,7 @@ function kiir(a) {
   a.taborok.forEach(function (t) { taborNev[t.id] = t.nev; });
   a.segitok.forEach(function (s) { segitoNev[s.id] = s.nev; });
 
-  lapotIr(LAPOK.segitok, a.segitok.map(function (s) { return [s.id, s.nev, s.email, s.masNevek]; }));
+  lapotIr(LAPOK.segitok, a.segitok.map(function (s) { return [s.id, s.nev, s.masNevek]; }));
   lapotIr(LAPOK.taborok, a.taborok.map(function (t) {
     return [t.id, t.nev, String(t.felnapok), t.allapot === 'megvolt' ? 'megvolt' : 'tábor előtt', t.ev ? String(t.ev) : ''];
   }));
@@ -143,7 +148,7 @@ function lapotIr(leiras, uj) {
 // Google-szkriptben is (az apps-script/Kod.gs ebből készül: npm run build).
 //
 // Állapot: {
-//   segitok:  [{id, nev, email, masNevek}],
+//   segitok:  [{id, nev, masNevek}],
 //   taborok:  [{id, nev, ev, felnapok, allapot: 'tervezett' | 'megvolt'}],
 //   jelenlet: [{taborId, segitoId, felnapok: [1, 3, ...]}]
 // }
@@ -186,14 +191,6 @@ function felnapLista(lista, osszes) {
   return Array.from(new Set(jo)).sort(function (a, b) { return a - b; });
 }
 
-function emailCim(ertek) {
-  var email = tisztit(ertek);
-  if (email && !/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(email)) {
-    throw new Error('Ez nem tűnik érvényes emailcímnek: ' + email);
-  }
-  return email;
-}
-
 function keres(lista, id, mi) {
   var talalat = lista.find(function (x) { return x.id === id; });
   if (!talalat) throw new Error('Ez a ' + mi + ' már nem szerepel az adatok között.');
@@ -228,7 +225,6 @@ function vegrehajt(regi, muvelet) {
       a.segitok.push({
         id: ujAzonosito(m.id),
         nev: egyediNev(a.segitok, m.nev, null, 'segítő'),
-        email: emailCim(m.email),
         masNevek: tisztit(m.masNevek)
       });
       return a;
@@ -236,7 +232,6 @@ function vegrehajt(regi, muvelet) {
     case 'segitoModositas':
       segito = keres(a.segitok, m.id, 'segítő');
       if (m.nev !== undefined) segito.nev = egyediNev(a.segitok, m.nev, m.id, 'segítő');
-      if (m.email !== undefined) segito.email = emailCim(m.email);
       if (m.masNevek !== undefined) segito.masNevek = tisztit(m.masNevek);
       return a;
 
@@ -316,7 +311,6 @@ function osszevon(a, mit, mibe) {
   if (!regi) return a; // megismételt kérés, már megtörtént
   if (mit === mibe) throw new Error('Két különböző segítőt válassz.');
 
-  if (!megmarad.email) megmarad.email = regi.email;
   megmarad.masNevek = [megmarad.masNevek, regi.nev, regi.masNevek].filter(Boolean).join(', ');
   a.jelenlet = a.jelenlet.filter(function (j) {
     if (j.segitoId !== mit) return true;
@@ -342,7 +336,7 @@ function ujAzonosito(id) {
 function mentes(a) {
   return {
     segitok: a.segitok.map(function (s) {
-      return { nev: s.nev, email: s.email, masNevek: s.masNevek };
+      return { nev: s.nev, masNevek: s.masNevek };
     }),
     taborok: a.taborok.map(function (t) {
       return {
@@ -358,7 +352,7 @@ function mentes(a) {
   };
 }
 
-// Betöltés: a meglévő adatokat kiegészíti (a hiányzó emailt és évet is pótolja), semmit nem töröl és nem ír felül.
+// Betöltés: a meglévő adatokat kiegészíti (a hiányzó évet is pótolja), semmit nem töröl és nem ír felül.
 // A párosítás név szerint történik, ezért kétszer betölteni sem baj.
 function betolt(a, adatok) {
   if (!adatok || !Array.isArray(adatok.segitok) || !Array.isArray(adatok.taborok)) {
@@ -376,11 +370,10 @@ function betolt(a, adatok) {
     if (!k) throw new Error('A fájlban van név nélküli segítő.');
     var s = segitoNevSzerint[k];
     if (!s) {
-      s = { id: sorszamosId(a.segitok, 's'), nev: tisztit(adat.nev), email: '', masNevek: '' };
+      s = { id: sorszamosId(a.segitok, 's'), nev: tisztit(adat.nev), masNevek: '' };
       segitoNevSzerint[k] = s;
       a.segitok.push(s);
     }
-    if (!s.email) s.email = emailCim(adat.email);
     if (!s.masNevek) s.masNevek = tisztit(adat.masNevek);
     return s;
   }

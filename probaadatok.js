@@ -1,11 +1,11 @@
 // Kitalált adatok a próbaüzemhez.
 const PROBAADATOK = {
   segitok: [
-    { nev: 'Minta Anna', email: 'anna@example.com', masNevek: 'Panni' },
-    { nev: 'Próba Bence', email: 'bence@example.com', masNevek: '' },
-    { nev: 'Példa Csilla', email: '', masNevek: 'Csilla néni' },
-    { nev: 'Teszt Dániel', email: '', masNevek: 'Dani' },
-    { nev: 'Kitalált Őrs', email: 'ors@example.com', masNevek: '' }
+    { nev: 'Minta Anna', masNevek: 'Panni' },
+    { nev: 'Próba Bence', masNevek: '' },
+    { nev: 'Példa Csilla', masNevek: 'Csilla néni' },
+    { nev: 'Teszt Dániel', masNevek: 'Dani' },
+    { nev: 'Kitalált Őrs', masNevek: '' }
   ],
   taborok: [
     { nev: 'Mintatábor 9', ev: 2024, felnapok: 0, allapot: 'megvolt', segitok: ['Minta Anna', 'Példa Csilla'] },
