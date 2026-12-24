@@ -5,28 +5,36 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>Tábori segítők</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%23234a9f'/%3E%3Cpath d='M8 17l6 6L25 9' fill='none' stroke='%23fff' stroke-width='4'/%3E%3C/svg%3E">
+<link rel="icon" href="logo.png">
 <link rel="stylesheet" href="stilus.css">
 </head>
 <body>
 <header>
   <div class="keret">
-    <a class="cim" href="#segitok">Tábori segítők</a>
-    <nav aria-label="Oldalak">
-      <a href="#segitok">Segítők</a>
-      <a href="#taborok">Táborok</a>
-    </nav>
-    <span id="allapotjelzo" role="status"></span>
+    <img src="logo.png" alt="" width="360" height="214">
+    <div>
+      <a class="cim" href="#segitok">Tábori segítők</a>
+      <a class="alapitvany" href="https://agondolkodasorome.hu/">A Gondolkodás Öröme Alapítvány</a>
+    </div>
   </div>
 </header>
 <p id="proba" hidden>Próbaüzem: kitalált adatokat látsz, és a változtatásaid csak ebben a böngészőben maradnak meg.</p>
 <p id="hiba" role="alert" hidden></p>
-<main id="tartalom" class="keret"></main>
-<footer class="keret">
-  <button type="button" class="szoveges" id="mentes">Biztonsági mentés letöltése</button>
-  <button type="button" class="szoveges" id="betoltes">Adatok betöltése fájlból</button>
+<div class="keret savok">
+  <nav aria-label="Oldalak">
+    <a href="#segitok">Segítők</a>
+    <a href="#taborok">Táborok</a>
+  </nav>
+  <details id="menu">
+    <summary aria-label="Adatok mentése és betöltése" title="Adatok mentése és betöltése">⋯</summary>
+    <div>
+      <button type="button" id="mentes">Biztonsági mentés letöltése</button>
+      <button type="button" id="betoltes">Adatok betöltése fájlból</button>
+    </div>
+  </details>
   <input type="file" id="fajl" accept=".json,application/json" hidden>
-</footer>
+</div>
+<main id="tartalom" class="keret"></main>
 <dialog id="ablak" aria-labelledby="ablak-cim"></dialog>
 <script src="beallitas.js"></script>
 <script src="logika.js"></script>
