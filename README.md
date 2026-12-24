@@ -24,7 +24,7 @@ Settings → Pages → Deploy from a branch, `main`, `/ (root)`. Ingyenes GitHub
 
 ### 3. Kezdőadatok
 
-Az oldal alján az „Adatok betöltése fájlból” gombbal. A betöltés csak hozzátesz, a meglévő adatokat nem írja felül.
+A jobb felső „⋯” menüben az „Adatok betöltése fájlból” ponttal. A betöltés csak hozzátesz, a meglévő adatokat nem írja felül.
 
 ## A táblázat kézi szerkesztése
 
@@ -39,4 +39,4 @@ A cellák átírhatók, új segítőt vagy tábort a lap aljára is fel lehet ve
 
 Ha a `Kod.gs` változott, be kell másolni újra, majd Telepítés → Telepítések kezelése → Szerkesztés → Új verzió. Így a cím ugyanaz marad.
 
-A betűtípus az [Andika](https://software.sil.org/andika/), licence: `betutipus/LICENSE`.
+A logó A Gondolkodás Öröme Alapítványé (agondolkodasorome.hu). A betűtípus az [Andika](https://software.sil.org/andika/), licence: `betutipus/LICENSE`.

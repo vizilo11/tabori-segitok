@@ -69,7 +69,6 @@ function modosit(muvelet, { rajzolas = true } = {}) {
     return;
   }
   fuggoben++;
-  jelzo();
   sor = sor.then(async () => {
     try {
       mentett = await hivas(muvelet);
@@ -84,12 +83,7 @@ function modosit(muvelet, { rajzolas = true } = {}) {
         await betoltAdatok().catch(() => {});
       }
     }
-    jelzo();
   });
-}
-
-function jelzo() {
-  $('allapotjelzo').textContent = fuggoben ? 'Mentés…' : (probauzem || !$('hiba').hidden ? '' : 'Mentve');
 }
 
 function hibat(szoveg) {
@@ -176,7 +170,7 @@ function segitokOldal() {
   });
   szur();
   return [
-    h('div', { className: 'fejsor' }, h('h1', {}, 'Segítők'), mezo, gomb('Új segítő', () => segitoAblak(), 'fo')),
+    h('div', { className: 'fejsor' }, h('h1', { className: 'rejtett' }, 'Segítők'), mezo, gomb('Új segítő', () => segitoAblak(), 'fo')),
     evszuro(taborai, szur),
     h('div', { className: 'listafej' }, darab, allapot.segitok.length > 0 && jelmagyarazat()), racs
   ];
@@ -194,7 +188,8 @@ function evszuro(taborai, szur) {
   for (const ev of evek) if (!valaszthato.includes(ev)) evek.delete(ev);
   if (!valaszthato.length) return null;
 
-  const cim = h('summary', { 'data-fokusz': 'evszuro' });
+  const szamlalo = h('span', {});
+  const cim = h('summary', { 'data-fokusz': 'evszuro' }, 'Szűrés évek szerint', szamlalo);
   const jelolok = valaszthato.map((ev) => h('input', {
     type: 'checkbox', checked: evek.has(ev), 'data-fokusz': `ev-${ev}`, onchange: (e) => {
       if (e.target.checked) evek.add(ev); else evek.delete(ev);
@@ -215,8 +210,7 @@ function evszuro(taborai, szur) {
   }, 'szoveges');
 
   function valtozott() {
-    const lista = [...evek].sort((a, b) => a - b).join(', ');
-    cim.textContent = lista ? `Évek: ${lista}` : 'Szűrés évek szerint';
+    szamlalo.textContent = evek.size ? ` (${evek.size} év kiválasztva)` : ''; // csak becsukva látszik
     modok.hidden = evek.size < 2;
     torles.hidden = !evek.size;
     szur();
@@ -281,8 +275,7 @@ function taborokOldal() {
   const megvolt = allapot.taborok.filter((t) => t.allapot === 'megvolt').reverse();
 
   return [
-    h('div', { className: 'fejsor' }, h('h1', {}, 'Táborok'), gomb('Új tábor', () => taborAblak(), 'fo')),
-    h('h2', { className: 'szakasz' }, 'Tábor előtt'),
+    h('div', { className: 'fejsor' }, h('h1', { className: 'rejtett' }, 'Táborok'), h('h2', {}, 'Tábor előtt'), gomb('Új tábor', () => taborAblak(), 'fo')),
     tervezett.length ? lista(tervezett) : h('p', { className: 'halvany' }, 'Most nincs előkészületben tábor. Az „Új tábor” gombbal indíthatsz egyet.'),
     h('h2', { className: 'szakasz' }, 'Megvolt'),
     megvolt.length ? lista(megvolt) : h('p', { className: 'halvany' }, 'Még nincs lezajlott tábor.')
@@ -527,6 +520,13 @@ async function indul() {
 }
 
 $('proba').hidden = !probauzem;
+// A menü a választás után, máshová kattintva és Escape-re is bezárul.
+document.addEventListener('click', (e) => { if (!e.target.closest('#menu summary')) $('menu').open = false; });
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape' || !$('menu').open) return;
+  $('menu').open = false;
+  $('menu').querySelector('summary').focus();
+});
 $('mentes').onclick = () => allapot && mentesLetoltese();
 $('betoltes').onclick = () => allapot && $('fajl').click();
 $('fajl').onchange = (e) => {
