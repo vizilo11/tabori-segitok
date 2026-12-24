@@ -177,7 +177,7 @@ function segitokOldal() {
 }
 
 function jelmagyarazat() {
-  return h('p', { className: 'jelmagyarazat' }, 'Hány táborban segített:', SZINTEK.map((tol, i) => {
+  return h('p', { className: 'jelmagyarazat' }, 'Táborok száma:', SZINTEK.map((tol, i) => {
     const ig = SZINTEK[i + 1] - 1;
     return h('span', { className: `szint-${i}` }, ig ? `${tol}–${ig}` : `${tol}+`);
   }));
@@ -250,9 +250,9 @@ function segitoDoboz(s, taborok) {
     h('div', { className: 'emailsor' }, email, level),
     uzenet,
     taborok.length
-      ? lenyilo(`taborok-${s.id}`, `${taborok.length} táborban segített`,
+      ? lenyilo(`taborok-${s.id}`, `${taborok.length} tábor`,
           taborok.map((t) => h('a', { href: `#tabor/${t.id}` }, evvel(t))))
-      : h('p', { className: 'halvany nincs' }, 'Még nem segített táborban'),
+      : h('p', { className: 'halvany nincs' }, 'Még nem volt táborban'),
     s.masNevek && lenyilo(`nevek-${s.id}`, 'Más nevei', s.masNevek.split(',').map((nev) => nev.trim()).filter(Boolean))
   );
 }
