@@ -47,6 +47,7 @@ button { font: inherit; color: var(--kek); background: var(--papir); border: 1px
 button:hover { background: #e8eefa; }
 button.fo { background: var(--kek); color: #fff; }
 button.fo:hover { background: #1a3a80; }
+.segito :focus-visible { outline-color: currentColor; }
 button.szoveges { border: 0; background: none; padding: .25rem; text-decoration: underline; text-underline-offset: 3px; }
 button.szoveges:hover { text-decoration-thickness: 2px; }
 button.veszely { color: var(--piros); }
@@ -64,19 +65,21 @@ input::placeholder { color: var(--halvany); opacity: 1; }
 .evmod { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; margin: .5rem 0; }
 .evmod input { margin: 0 .375rem 0 0; accent-color: var(--kek); }
 .segitok { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr)); gap: 1rem; margin-top: .75rem; align-items: start; }
-.segito { --halvany: #3d4860; --kek: #1b3c85; --piros: #96151a; --vonal: #8fa6cf; background: var(--papir); border: 1px solid #b9c9e4; border-radius: 6px; padding: 1rem; }
-.szint-1 { background: #edf3fd; }
-.szint-2 { background: #dce7fa; }
-.szint-3 { background: #c8daf7; }
-.szint-4 { background: #b2caf3; }
-.szint-5 { background: #9bbaee; }
+.segito { --halvany: #4a5060; --kek: #1b3c85; --piros: #96151a; --vonal: #a3a38f; border: 1px solid rgb(28 42 74 / .22); border-radius: 6px; padding: 1rem; }
+.szint-0 { background: #fff; }
+.szint-1 { background: #fff1a8; }
+.szint-2 { background: #ffcf8f; }
+.szint-3 { background: #c3e6b4; }
+.szint-4 { background: #86c987; }
+.szint-5 { background: #1d6538; color: #fff; }
+.segito.szint-4 { --halvany: #24402a; --kek: #122c66; --piros: #7a0c11; --vonal: #4a8a52; }
+.segito.szint-5 { --halvany: #d9efdd; --kek: #fff; --piros: #ffd0cd; --vonal: #8fc39c; }
 .listafej { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .25rem 1rem; }
 .jelmagyarazat { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem; font-size: .875rem; }
 .jelmagyarazat span { min-width: 2.5rem; padding: .125rem .5rem; text-align: center; border: 1px solid var(--vonal); }
 .nevsor { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; }
 .nevsor h2 { font-size: 1.125rem; line-height: 1.35; overflow-wrap: anywhere; }
 .nevsor button { font-size: .875rem; flex: none; }
-.masnev { font-size: .875rem; overflow-wrap: anywhere; }
 .emailsor { display: flex; align-items: center; gap: .5rem; margin: .5rem 0; }
 .emailsor input { flex: 1; background: none; border-color: transparent transparent var(--vonal); border-radius: 0; padding: .25rem 0; }
 .emailsor input:hover, .emailsor input:focus { border-bottom-color: var(--kek); }
