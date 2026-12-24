@@ -81,6 +81,7 @@ input::placeholder { color: var(--halvany); opacity: 1; }
 .segito { --halvany: #4a5060; --kek: #1b3c85; --piros: #96151a; --vonal: #a3a38f; }
 .doboz { border: 1px solid rgb(28 42 74 / .22); border-radius: 6px; padding: 1rem; }
 .tabor { --halvany: #dce7fb; --kek: #fff; background: #2a5db5; color: #fff; }
+.tabor.tervezett { --halvany: #000; --kek: #000; background: #c9defa; color: #000; }
 .szint-0 { background: #fff; }
 .szint-1 { background: #fff1a8; }
 .szint-2 { background: #e9ff8a; }
@@ -103,7 +104,9 @@ input::placeholder { color: var(--halvany); opacity: 1; }
 .nincs { padding: .25rem 0; }
 .mezohiba { color: var(--piros); font-size: .9375rem; }
 
-.ev { font-size: 1.5rem; line-height: 1.25; margin: 2rem 0 .75rem; }
+.szakasz { font-size: 1.5rem; line-height: 1.25; margin: 2rem 0 .5rem; }
+.evszuro + div > .ev:first-child { margin-top: 1rem; }
+.ev { font-size: 1.25rem; line-height: 1.25; margin: 2rem 0 .75rem; }
 .vissza { display: inline-block; margin-bottom: .75rem; }
 .cimke { border: 1px solid; border-radius: 4px; padding: .125rem .625rem; font-size: .9375rem; }
 .cimke.tervezett { color: var(--kek); }
