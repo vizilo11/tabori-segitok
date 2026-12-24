@@ -6,7 +6,7 @@
  */
 
 var LAPOK = {
-  segitok: { nev: 'Segítők', fejlec: ['Azonosító', 'Név', 'Email', 'Más nevek'] },
+  segitok: { nev: 'Segítők', fejlec: ['Azonosító', 'Név', 'Más nevek'] },
   taborok: { nev: 'Táborok', fejlec: ['Azonosító', 'Név', 'Félnapok száma', 'Állapot', 'Év'] },
   jelenlet: { nev: 'Jelenlét', fejlec: ['Tábor azonosító', 'Segítő azonosító', 'Félnapok', 'Tábor', 'Segítő'] }
 };
@@ -63,6 +63,11 @@ function lap(leiras) {
 function sorok(leiras) {
   var l = lap(leiras);
   var ertekek = l.getRange(1, 1, Math.max(l.getLastRow(), 1), leiras.fejlec.length).getDisplayValues();
+  // A régebbi táblázatokban volt Email oszlop; emailcímet már nem tárolunk.
+  if (leiras === LAPOK.segitok && ertekek[0][2] === 'Email') {
+    l.deleteColumn(3);
+    return sorok(leiras);
+  }
   // Régebbi táblázatban még hiányozhat egy később bevezetett oszlop fejléce.
   if (ertekek.shift().indexOf('') >= 0) {
     l.getRange(1, 1, 1, leiras.fejlec.length).setValues([leiras.fejlec]).setFontWeight('bold');
@@ -80,7 +85,7 @@ function beolvas() {
 
   var a = uresAllapot();
   sorok(LAPOK.segitok).forEach(function (s) {
-    if (tisztit(s[1])) a.segitok.push({ id: azonosito(s[0]), nev: tisztit(s[1]), email: tisztit(s[2]), masNevek: tisztit(s[3]) });
+    if (tisztit(s[1])) a.segitok.push({ id: azonosito(s[0]), nev: tisztit(s[1]), masNevek: tisztit(s[2]) });
   });
   sorok(LAPOK.taborok).forEach(function (s) {
     if (!tisztit(s[1])) return;
@@ -111,7 +116,7 @@ function kiir(a) {
   a.taborok.forEach(function (t) { taborNev[t.id] = t.nev; });
   a.segitok.forEach(function (s) { segitoNev[s.id] = s.nev; });
 
-  lapotIr(LAPOK.segitok, a.segitok.map(function (s) { return [s.id, s.nev, s.email, s.masNevek]; }));
+  lapotIr(LAPOK.segitok, a.segitok.map(function (s) { return [s.id, s.nev, s.masNevek]; }));
   lapotIr(LAPOK.taborok, a.taborok.map(function (t) {
     return [t.id, t.nev, String(t.felnapok), t.allapot === 'megvolt' ? 'megvolt' : 'tábor előtt', t.ev ? String(t.ev) : ''];
   }));

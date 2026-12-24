@@ -1,8 +1,8 @@
 # Tábori segítők
 
-Webes nyilvántartás a matektáborok segítőiről: ki melyik táborban segített, mi az emailcíme, és a következő táborban melyik félnapokon tud ott lenni.
+Webes nyilvántartás a matektáborok segítőiről: ki melyik táborban segített és a következő táborban melyik félnapokon tud ott lenni.
 
-Az oldal GitHub Pagesen fut, az adatok egy Google-táblázatban vannak. Belépés nincs: aki ismeri az oldal címét, látja és szerkesztheti az adatokat. Neveket és emailcímeket ne tegyél ebbe a repóba.
+Az oldal GitHub Pagesen fut, az adatok egy Google-táblázatban vannak. Belépés nincs: aki ismeri az oldal címét, látja és szerkesztheti az adatokat. Emailcímeket ezért nem tárol. Neveket ne tegyél ebbe a repóba.
 
 ## Beállítás
 

@@ -21,6 +21,7 @@ function hamisGoogle() {
       getMaxRows: () => 1000,
       insertRowsAfter() {},
       setFrozenRows() {},
+      deleteColumn: (c) => cellak.forEach((s) => s.splice(c - 1, 1)),
       getRange: (r, c, db, szel) => {
         const tart = {
           setNumberFormat: () => tart,
@@ -55,7 +56,7 @@ function hamisGoogle() {
 
 const alap = [
   { tipus: 'ujSegito', id: 's1', nev: 'Minta Anna' },
-  { tipus: 'ujSegito', id: 's2', nev: 'Próba Őrs', email: 'ors@example.com' },
+  { tipus: 'ujSegito', id: 's2', nev: 'Próba Őrs' },
   { tipus: 'ujTabor', id: 't1', nev: 'Tábor 1', ev: '2026', felnapok: '4' },
   { tipus: 'segitoTaborba', taborId: 't1', segitoId: 's1' },
   { tipus: 'felnap', taborId: 't1', segitoId: 's1', felnap: 3, ottVan: true },
@@ -72,9 +73,8 @@ test('megismételt kérés nem duplikál', () => {
   assert.deepEqual(futtat(...alap, alap[0], alap[2], alap[3]), futtat(...alap));
 });
 
-test('foglalt név és hibás email elutasítva', () => {
+test('foglalt név és hibás félnapszám elutasítva', () => {
   assert.throws(() => futtat(...alap, { tipus: 'ujSegito', id: 'x', nev: ' minta  ANNA ' }), /Már van ilyen/);
-  assert.throws(() => futtat(...alap, { tipus: 'segitoModositas', id: 's1', email: 'nem email' }), /emailcím/);
   assert.throws(() => futtat({ tipus: 'ujTabor', id: 't', nev: 'X', felnapok: '2.5' }), /félnapok/);
 });
 
@@ -87,7 +87,7 @@ test('összevonás: a táborok átkerülnek, a közös tábor félnapjai egyesü
     { tipus: 'segitoTaborba', taborId: 't1', segitoId: 's2' },
     { tipus: 'felnap', taborId: 't1', segitoId: 's2', felnap: 4, ottVan: true },
     { tipus: 'osszevonas', mit: 's2', mibe: 's1' });
-  assert.deepEqual(a.segitok, [{ id: 's1', nev: 'Minta Anna', email: 'ors@example.com', masNevek: 'Próba Őrs' }]);
+  assert.deepEqual(a.segitok, [{ id: 's1', nev: 'Minta Anna', masNevek: 'Próba Őrs' }]);
   assert.deepEqual(a.jelenlet, [{ taborId: 't1', segitoId: 's1', felnapok: [1, 3, 4] }]);
 });
 
@@ -129,7 +129,7 @@ test('Google-szkript: ugyanazt az állapotot adja, mint a böngésző, és meg i
 test('Google-szkript: a táblázatba kézzel beírt sor tartós azonosítót kap', () => {
   const g = hamisGoogle();
   g.get();
-  g.lapok['Segítők'].cellak[1] = ['', 'Kézzel Beírt', '', ''];
+  g.lapok['Segítők'].cellak[1] = ['', 'Kézzel Beírt', ''];
   const elso = g.get();
   assert.equal(elso.allapot.segitok[0].id, 'uuid-1');
   assert.deepEqual(g.get(), elso);
@@ -144,4 +144,19 @@ test('Google-szkript: az Év oszlop nélküli, régebbi táblázat adatai megmar
   assert.equal(lap[0][4], 'Év');
   g.post({ tipus: 'taborModositas', id: 't1', ev: 2026 });
   assert.deepEqual(g.get().allapot, futtat(...alap));
+});
+
+test('Google-szkript: a régi Email oszlopot törli, a más nevek megmaradnak', () => {
+  const g = hamisGoogle();
+  g.get();
+  g.lapok['Segítők'].cellak.splice(0, 1, ['Azonosító', 'Név', 'Email', 'Más nevek'], ['s1', 'Minta Anna', 'anna@example.com', 'Panni']);
+  assert.deepEqual(g.get().allapot.segitok, [{ id: 's1', nev: 'Minta Anna', masNevek: 'Panni' }]);
+  assert.deepEqual(g.lapok['Segítők'].cellak, [['Azonosító', 'Név', 'Más nevek'], ['s1', 'Minta Anna', 'Panni']]);
+});
+
+test('emailcím sem művelettel, sem betöltéssel nem kerül az adatok közé', () => {
+  const a = futtat(
+    { tipus: 'ujSegito', id: 's1', nev: 'Minta Anna', email: 'anna@example.com' },
+    { tipus: 'betoltes', adatok: { segitok: [{ nev: 'Próba Őrs', email: 'ors@example.com' }], taborok: [] } });
+  assert.doesNotMatch(JSON.stringify(a), /email|@/);
 });

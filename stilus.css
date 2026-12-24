@@ -93,10 +93,7 @@ input::placeholder { color: var(--halvany); opacity: 1; }
 .nevsor { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; }
 .nevsor h2 { font-size: 1.125rem; line-height: 1.35; overflow-wrap: anywhere; }
 .nevsor button { font-size: .875rem; flex: none; }
-.emailsor { display: flex; align-items: center; gap: .5rem; margin: .5rem 0; }
-.emailsor input { flex: 1; background: none; border-color: transparent transparent var(--vonal); border-radius: 0; padding: .25rem 0; }
-.emailsor input:hover, .emailsor input:focus { border-bottom-color: var(--kek); }
-.level { padding: .25rem; }
+.segito details, .nincs { margin-top: .25rem; }
 .segito summary { cursor: pointer; padding: .25rem 0; color: var(--kek); }
 .segito details ul { max-height: 16rem; overflow-y: auto; padding: .25rem 0 0 1.125rem; }
 .segito details li { padding: .125rem 0; }
