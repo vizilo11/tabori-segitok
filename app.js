@@ -11,11 +11,11 @@ let kereses = '';
 const evek = new Set();     // a szűréshez kiválasztott évek
 let mindenEvben = false;    // true: mindegyik kiválasztott évben segített
 let evszuroNyitva = false;
-const nyitott = new Set(); // a kinyitott segítők azonosítói
+const nyitott = new Set(); // a kinyitott listák azonosítói
 
-// A segítők dobozának színe: legalább hány táborban segített. (stilus.css: .szint-1 … .szint-5)
-const SZINTEK = [1, 2, 5, 10, 20];
-const szint = (db) => SZINTEK.filter((hatar) => db >= hatar).length;
+// A segítők dobozának színe: legalább hány táborban segített. (stilus.css: .szint-0 … .szint-5)
+const SZINTEK = [0, 2, 5, 10, 20, 40];
+const szint = (db) => SZINTEK.findLastIndex((hatar) => db >= hatar);
 
 const $ = (id) => document.getElementById(id);
 
@@ -185,7 +185,7 @@ function segitokOldal() {
 function jelmagyarazat() {
   return h('p', { className: 'jelmagyarazat' }, 'Hány táborban segített:', SZINTEK.map((tol, i) => {
     const ig = SZINTEK[i + 1] - 1;
-    return h('span', { className: `szint-${i + 1}` }, !ig ? `${tol}+` : ig === tol ? `${tol}` : `${tol}–${ig}`);
+    return h('span', { className: `szint-${i}` }, ig ? `${tol}–${ig}` : `${tol}+`);
   }));
 }
 
@@ -253,18 +253,22 @@ function segitoDoboz(s, taborok) {
     h('div', { className: 'nevsor' },
       h('h2', {}, s.nev),
       h('button', { type: 'button', className: 'szoveges', 'aria-label': `${s.nev} szerkesztése`, onclick: () => segitoAblak(segitoje(s.id)) }, 'Szerkesztés')),
-    s.masNevek && h('p', { className: 'halvany masnev' }, s.masNevek),
     h('div', { className: 'emailsor' }, email, level),
     uzenet,
     taborok.length
-      ? h('details', {
-          open: nyitott.has(s.id),
-          ontoggle: (e) => (e.target.open ? nyitott.add(s.id) : nyitott.delete(s.id))
-        },
-        h('summary', { 'data-fokusz': `taborok-${s.id}` }, `${taborok.length} táborban segített`),
-        h('ul', {}, taborok.map((t) => h('li', {}, h('a', { href: `#tabor/${t.id}` }, evvel(t))))))
-      : h('p', { className: 'halvany nincs' }, 'Még nem segített táborban')
+      ? lenyilo(`taborok-${s.id}`, `${taborok.length} táborban segített`,
+          taborok.map((t) => h('a', { href: `#tabor/${t.id}` }, evvel(t))))
+      : h('p', { className: 'halvany nincs' }, 'Még nem segített táborban'),
+    s.masNevek && lenyilo(`nevek-${s.id}`, 'Más nevei', s.masNevek.split(',').map((nev) => nev.trim()).filter(Boolean))
   );
+}
+
+// Kinyitható lista, amely újrarajzolás után is nyitva marad.
+function lenyilo(azonosito, cim, elemek) {
+  return h('details', {
+    open: nyitott.has(azonosito),
+    ontoggle: (e) => (e.target.open ? nyitott.add(azonosito) : nyitott.delete(azonosito))
+  }, h('summary', { 'data-fokusz': azonosito }, cim), h('ul', {}, elemek.map((elem) => h('li', {}, elem))));
 }
 
 function taborokOldal() {
