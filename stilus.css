@@ -53,14 +53,32 @@ button.veszely { color: var(--piros); }
 input { font: inherit; color: inherit; background: var(--papir); border: 1px solid #8595b3; border-radius: 4px; padding: .5rem .75rem; min-width: 0; }
 input::placeholder { color: var(--halvany); opacity: 1; }
 
+.evszuro { margin-bottom: .75rem; }
+.evszuro summary { cursor: pointer; color: var(--kek); padding: .25rem 0; width: fit-content; }
+.evek { display: flex; flex-wrap: wrap; gap: .5rem; margin: .5rem 0; }
+.evek label { position: relative; background: var(--papir); border: 1px solid #8595b3; border-radius: 4px; padding: .25rem .75rem; cursor: pointer; }
+.evek label:hover { background: #e8eefa; }
+.evek label:has(:checked) { background: var(--kek); border-color: var(--kek); color: #fff; }
+.evek label:has(:focus-visible) { outline: 3px solid #f0a500; outline-offset: 2px; }
+.evek input { position: absolute; opacity: 0; }
+.evmod { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; margin: .5rem 0; }
+.evmod input { margin: 0 .375rem 0 0; accent-color: var(--kek); }
 .segitok { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr)); gap: 1rem; margin-top: .75rem; align-items: start; }
-.segito { background: var(--papir); border: 1px solid var(--vonal); border-radius: 6px; padding: 1rem; }
+.segito { --halvany: #3d4860; --kek: #1b3c85; --piros: #96151a; --vonal: #8fa6cf; background: var(--papir); border: 1px solid #b9c9e4; border-radius: 6px; padding: 1rem; }
+.szint-1 { background: #edf3fd; }
+.szint-2 { background: #dce7fa; }
+.szint-3 { background: #c8daf7; }
+.szint-4 { background: #b2caf3; }
+.szint-5 { background: #9bbaee; }
+.listafej { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .25rem 1rem; }
+.jelmagyarazat { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem; font-size: .875rem; }
+.jelmagyarazat span { min-width: 2.5rem; padding: .125rem .5rem; text-align: center; border: 1px solid var(--vonal); }
 .nevsor { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; }
 .nevsor h2 { font-size: 1.125rem; line-height: 1.35; overflow-wrap: anywhere; }
 .nevsor button { font-size: .875rem; flex: none; }
 .masnev { font-size: .875rem; overflow-wrap: anywhere; }
 .emailsor { display: flex; align-items: center; gap: .5rem; margin: .5rem 0; }
-.emailsor input { flex: 1; border-color: transparent transparent var(--vonal); border-radius: 0; padding: .25rem 0; }
+.emailsor input { flex: 1; background: none; border-color: transparent transparent var(--vonal); border-radius: 0; padding: .25rem 0; }
 .emailsor input:hover, .emailsor input:focus { border-bottom-color: var(--kek); }
 .level { padding: .25rem; }
 .segito summary { cursor: pointer; padding: .25rem 0; color: var(--kek); }

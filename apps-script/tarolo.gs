@@ -7,7 +7,7 @@
 
 var LAPOK = {
   segitok: { nev: 'Segítők', fejlec: ['Azonosító', 'Név', 'Email', 'Más nevek'] },
-  taborok: { nev: 'Táborok', fejlec: ['Azonosító', 'Név', 'Félnapok száma', 'Állapot'] },
+  taborok: { nev: 'Táborok', fejlec: ['Azonosító', 'Név', 'Félnapok száma', 'Állapot', 'Év'] },
   jelenlet: { nev: 'Jelenlét', fejlec: ['Tábor azonosító', 'Segítő azonosító', 'Félnapok', 'Tábor', 'Segítő'] }
 };
 
@@ -62,8 +62,12 @@ function lap(leiras) {
 
 function sorok(leiras) {
   var l = lap(leiras);
-  var db = l.getLastRow() - 1;
-  return db < 1 ? [] : l.getRange(2, 1, db, leiras.fejlec.length).getDisplayValues();
+  var ertekek = l.getRange(1, 1, Math.max(l.getLastRow(), 1), leiras.fejlec.length).getDisplayValues();
+  // Régebbi táblázatban még hiányozhat egy később bevezetett oszlop fejléce.
+  if (ertekek.shift().indexOf('') >= 0) {
+    l.getRange(1, 1, 1, leiras.fejlec.length).setValues([leiras.fejlec]).setFontWeight('bold');
+  }
+  return ertekek;
 }
 
 function beolvas() {
@@ -81,9 +85,11 @@ function beolvas() {
   sorok(LAPOK.taborok).forEach(function (s) {
     if (!tisztit(s[1])) return;
     var db = parseInt(s[2], 10);
+    var ev = parseInt(s[4], 10);
     a.taborok.push({
       id: azonosito(s[0]),
       nev: tisztit(s[1]),
+      ev: ev >= 1950 && ev <= 2100 ? ev : null,
       felnapok: db >= 0 && db <= MAX_FELNAP ? db : 0,
       allapot: kulcs(s[3]) === 'megvolt' ? 'megvolt' : 'tervezett'
     });
@@ -107,7 +113,7 @@ function kiir(a) {
 
   lapotIr(LAPOK.segitok, a.segitok.map(function (s) { return [s.id, s.nev, s.email, s.masNevek]; }));
   lapotIr(LAPOK.taborok, a.taborok.map(function (t) {
-    return [t.id, t.nev, String(t.felnapok), t.allapot === 'megvolt' ? 'megvolt' : 'tábor előtt'];
+    return [t.id, t.nev, String(t.felnapok), t.allapot === 'megvolt' ? 'megvolt' : 'tábor előtt', t.ev ? String(t.ev) : ''];
   }));
   lapotIr(LAPOK.jelenlet, a.jelenlet.map(function (j) {
     return [j.taborId, j.segitoId, j.felnapok.join('; '), taborNev[j.taborId], segitoNev[j.segitoId]];

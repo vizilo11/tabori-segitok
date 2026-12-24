@@ -3,7 +3,7 @@
 //
 // Állapot: {
 //   segitok:  [{id, nev, email, masNevek}],
-//   taborok:  [{id, nev, felnapok, allapot: 'tervezett' | 'megvolt'}],
+//   taborok:  [{id, nev, ev, felnapok, allapot: 'tervezett' | 'megvolt'}],
 //   jelenlet: [{taborId, segitoId, felnapok: [1, 3, ...]}]
 // }
 
@@ -27,6 +27,14 @@ function felnapSzam(ertek) {
   if (!Number.isInteger(n) || n < 0 || n > MAX_FELNAP) {
     throw new Error('A félnapok száma 0 és ' + MAX_FELNAP + ' közötti egész szám legyen.');
   }
+  return n;
+}
+
+// Üresen hagyható; ilyenkor null.
+function evSzam(ertek) {
+  if (ertek === null || ertek === undefined || ertek === '') return null;
+  var n = Number(ertek);
+  if (!Number.isInteger(n) || n < 1950 || n > 2100) throw new Error('Az évet négy számjeggyel add meg, például 2026.');
   return n;
 }
 
@@ -105,6 +113,7 @@ function vegrehajt(regi, muvelet) {
       a.taborok.push({
         id: ujAzonosito(m.id),
         nev: egyediNev(a.taborok, m.nev, null, 'tábor'),
+        ev: evSzam(m.ev),
         felnapok: felnapSzam(m.felnapok),
         allapot: 'tervezett'
       });
@@ -113,6 +122,7 @@ function vegrehajt(regi, muvelet) {
     case 'taborModositas':
       tabor = keres(a.taborok, m.id, 'tábor');
       if (m.nev !== undefined) tabor.nev = egyediNev(a.taborok, m.nev, m.id, 'tábor');
+      if (m.ev !== undefined) tabor.ev = evSzam(m.ev);
       if (m.felnapok !== undefined) {
         tabor.felnapok = felnapSzam(m.felnapok);
         a.jelenlet.forEach(function (j) {
@@ -196,6 +206,7 @@ function mentes(a) {
     taborok: a.taborok.map(function (t) {
       return {
         nev: t.nev,
+        ev: t.ev,
         felnapok: t.felnapok,
         allapot: t.allapot,
         segitok: a.jelenlet.filter(function (j) { return j.taborId === t.id; }).map(function (j) {
@@ -206,7 +217,7 @@ function mentes(a) {
   };
 }
 
-// Betöltés: a meglévő adatokat kiegészíti, semmit nem töröl és nem ír felül.
+// Betöltés: a meglévő adatokat kiegészíti (a hiányzó emailt és évet is pótolja), semmit nem töröl és nem ír felül.
 // A párosítás név szerint történik, ezért kétszer betölteni sem baj.
 function betolt(a, adatok) {
   if (!adatok || !Array.isArray(adatok.segitok) || !Array.isArray(adatok.taborok)) {
@@ -242,12 +253,14 @@ function betolt(a, adatok) {
       t = {
         id: sorszamosId(a.taborok, 't'),
         nev: tisztit(adat.nev),
+        ev: null,
         felnapok: felnapSzam(adat.felnapok),
         allapot: adat.allapot === 'tervezett' ? 'tervezett' : 'megvolt'
       };
       taborNevSzerint[k] = t;
       a.taborok.push(t);
     }
+    if (!t.ev) t.ev = evSzam(adat.ev);
     (adat.segitok || []).forEach(function (resztvevo) {
       var s = segitoFelvetel(typeof resztvevo === 'string' ? { nev: resztvevo } : resztvevo);
       if (vanJelenlet[t.id + '|' + s.id]) return;

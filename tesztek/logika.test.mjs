@@ -56,7 +56,7 @@ function hamisGoogle() {
 const alap = [
   { tipus: 'ujSegito', id: 's1', nev: 'Minta Anna' },
   { tipus: 'ujSegito', id: 's2', nev: 'Próba Őrs', email: 'ors@example.com' },
-  { tipus: 'ujTabor', id: 't1', nev: 'Tábor 1', felnapok: '4' },
+  { tipus: 'ujTabor', id: 't1', nev: 'Tábor 1', ev: '2026', felnapok: '4' },
   { tipus: 'segitoTaborba', taborId: 't1', segitoId: 's1' },
   { tipus: 'felnap', taborId: 't1', segitoId: 's1', felnap: 3, ottVan: true },
   { tipus: 'felnap', taborId: 't1', segitoId: 's1', felnap: 1, ottVan: true }
@@ -64,7 +64,7 @@ const alap = [
 
 test('új tábor „tábor előtt” állapotban indul, a félnapok bejelölhetők', () => {
   const a = futtat(...alap);
-  assert.deepEqual(a.taborok, [{ id: 't1', nev: 'Tábor 1', felnapok: 4, allapot: 'tervezett' }]);
+  assert.deepEqual(a.taborok, [{ id: 't1', nev: 'Tábor 1', ev: 2026, felnapok: 4, allapot: 'tervezett' }]);
   assert.deepEqual(a.jelenlet, [{ taborId: 't1', segitoId: 's1', felnapok: [1, 3] }]);
 });
 
@@ -98,6 +98,15 @@ test('a mentés visszatölthető, és kétszer betöltve sem duplikál', () => {
   assert.deepEqual(futtat(betoltes, betoltes), futtat(betoltes));
 });
 
+test('betöltéskor a meglévő tábor megkapja a hiányzó évet, de más nem változik', () => {
+  const evNelkul = alap.map((m) => (m.tipus === 'ujTabor' ? { ...m, ev: '' } : m));
+  const evek = (ev) => ({ tipus: 'betoltes', adatok: { segitok: [], taborok: [{ nev: 'Tábor 1', ev }] } });
+  assert.equal(futtat(...evNelkul).taborok[0].ev, null);
+  assert.deepEqual(futtat(...evNelkul, evek(2026)), futtat(...alap));
+  assert.deepEqual(futtat(...alap, evek(1999)), futtat(...alap));
+  assert.throws(() => futtat(...evNelkul, evek(26)), /évet/);
+});
+
 test('a bemásolandó szkript a legfrissebb logikát tartalmazza', () => {
   assert.ok(olvas('apps-script/Kod.gs').endsWith(olvas('logika.js')), 'Futtasd: npm run build');
 });
@@ -124,4 +133,15 @@ test('Google-szkript: a táblázatba kézzel beírt sor tartós azonosítót kap
   const elso = g.get();
   assert.equal(elso.allapot.segitok[0].id, 'uuid-1');
   assert.deepEqual(g.get(), elso);
+});
+
+test('Google-szkript: az Év oszlop nélküli, régebbi táblázat adatai megmaradnak', () => {
+  const g = hamisGoogle();
+  for (const m of alap) g.post(m);
+  const lap = g.lapok['Táborok'].cellak;
+  lap.forEach((s) => s.pop());
+  assert.equal(g.get().allapot.taborok[0].ev, null);
+  assert.equal(lap[0][4], 'Év');
+  g.post({ tipus: 'taborModositas', id: 't1', ev: 2026 });
+  assert.deepEqual(g.get().allapot, futtat(...alap));
 });

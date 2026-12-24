@@ -1,6 +1,6 @@
 'use strict';
 
-const HELYI_KULCS = 'tabori-segitok-proba';
+const HELYI_KULCS = 'tabori-segitok-proba-2';
 const probauzem = !SZKRIPT_CIME;
 
 let allapot = null;          // amit a felhasználó lát
@@ -8,7 +8,14 @@ let mentett = null;          // a táblázat legutóbb kapott állapota
 let sor = Promise.resolve(); // a mentések sorban, egymás után mennek ki
 let fuggoben = 0;
 let kereses = '';
+const evek = new Set();     // a szűréshez kiválasztott évek
+let mindenEvben = false;    // true: mindegyik kiválasztott évben segített
+let evszuroNyitva = false;
 const nyitott = new Set(); // a kinyitott segítők azonosítói
+
+// A segítők dobozának színe: legalább hány táborban segített. (stilus.css: .szint-1 … .szint-5)
+const SZINTEK = [1, 2, 5, 10, 20];
+const szint = (db) => SZINTEK.filter((hatar) => db >= hatar).length;
 
 const $ = (id) => document.getElementById(id);
 
@@ -42,6 +49,9 @@ async function betoltAdatok() {
     return;
   }
   const uj = await hivas();
+  if (uj.taborok.some((t) => t.ev === undefined)) {
+    throw new Error('A Google-szkript régebbi változata fut. Másold be az új Kod.gs fájlt, és telepíts belőle új verziót.');
+  }
   if (fuggoben) return;
   mentett = uj;
   frissAllapot(uj);
@@ -107,6 +117,7 @@ const nevSzerint = (a, b) => a.nev.localeCompare(b.nev, 'hu', { numeric: true })
 const ekezetNelkul = (s) => s.toLocaleLowerCase('hu').normalize('NFD').replace(/\p{M}/gu, '');
 const illik = (s, keresett) => ekezetNelkul(`${s.nev} ${s.masNevek} ${s.email}`).includes(ekezetNelkul(keresett.trim()));
 const ujId = () => crypto.randomUUID();
+const evvel = (t) => (t.ev ? `${t.nev} (${t.ev})` : t.nev);
 const segitoje = (id) => allapot.segitok.find((s) => s.id === id);
 
 // Az egyes segítők megvolt táborai, a legutóbbival kezdve.
@@ -146,11 +157,17 @@ function segitokOldal() {
   const racs = h('div', { className: 'segitok' });
   const darab = h('p', { className: 'halvany', role: 'status' });
 
+  function evreIllik(s) {
+    if (!evek.size) return true;
+    const segitett = new Set(taborai.get(s.id).map((t) => t.ev));
+    return mindenEvben ? [...evek].every((ev) => segitett.has(ev)) : [...evek].some((ev) => segitett.has(ev));
+  }
+
   function szur() {
-    const lista = allapot.segitok.filter((s) => illik(s, kereses)).sort(nevSzerint);
+    const lista = allapot.segitok.filter((s) => illik(s, kereses) && evreIllik(s)).sort(nevSzerint);
     racs.replaceChildren(...lista.map((s) => segitoDoboz(s, taborai.get(s.id))));
     darab.textContent = !allapot.segitok.length ? 'Még nincs segítő. Vedd fel az elsőt az „Új segítő” gombbal.'
-      : lista.length ? `${lista.length} segítő` : `Nincs találat erre: ${kereses}`;
+      : lista.length ? `${lista.length} segítő` : 'Nincs a keresésnek megfelelő segítő.';
   }
 
   const mezo = h('input', {
@@ -160,8 +177,53 @@ function segitokOldal() {
   szur();
   return [
     h('div', { className: 'fejsor' }, h('h1', {}, 'Segítők'), mezo, gomb('Új segítő', () => segitoAblak(), 'fo')),
-    darab, racs
+    evszuro(taborai, szur),
+    h('div', { className: 'listafej' }, darab, allapot.segitok.length > 0 && jelmagyarazat()), racs
   ];
+}
+
+function jelmagyarazat() {
+  return h('p', { className: 'jelmagyarazat' }, 'Hány táborban segített:', SZINTEK.map((tol, i) => {
+    const ig = SZINTEK[i + 1] - 1;
+    return h('span', { className: `szint-${i + 1}` }, !ig ? `${tol}+` : ig === tol ? `${tol}` : `${tol}–${ig}`);
+  }));
+}
+
+function evszuro(taborai, szur) {
+  const valaszthato = [...new Set([...taborai.values()].flat().map((t) => t.ev).filter(Boolean))].sort((a, b) => b - a);
+  for (const ev of evek) if (!valaszthato.includes(ev)) evek.delete(ev);
+  if (!valaszthato.length) return null;
+
+  const cim = h('summary', { 'data-fokusz': 'evszuro' });
+  const jelolok = valaszthato.map((ev) => h('input', {
+    type: 'checkbox', checked: evek.has(ev), 'data-fokusz': `ev-${ev}`, onchange: (e) => {
+      if (e.target.checked) evek.add(ev); else evek.delete(ev);
+      valtozott();
+    }
+  }));
+  const mod = (felirat, ertek) => h('label', {}, h('input', {
+    type: 'radio', name: 'evmod', checked: mindenEvben === ertek, 'data-fokusz': `evmod-${ertek}`,
+    onchange: () => { mindenEvben = ertek; valtozott(); }
+  }), felirat);
+  const modok = h('div', { className: 'evmod', role: 'radiogroup', 'aria-label': 'Több év esetén' },
+    mod('bármelyik évben segített', false), mod('mindegyik évben segített', true));
+  const torles = gomb('Évek törlése', () => {
+    evek.clear();
+    jelolok.forEach((j) => { j.checked = false; });
+    valtozott();
+    cim.focus();
+  }, 'szoveges');
+
+  function valtozott() {
+    const lista = [...evek].sort((a, b) => a - b).join(', ');
+    cim.textContent = lista ? `Évek: ${lista}` : 'Szűrés évek szerint';
+    modok.hidden = evek.size < 2;
+    torles.hidden = !evek.size;
+    szur();
+  }
+  valtozott();
+  return h('details', { className: 'evszuro', open: evszuroNyitva, ontoggle: (e) => { evszuroNyitva = e.target.open; } },
+    cim, h('div', { className: 'evek' }, valaszthato.map((ev, i) => h('label', {}, jelolok[i], String(ev)))), modok, torles);
 }
 
 function segitoDoboz(s, taborok) {
@@ -187,7 +249,7 @@ function segitoDoboz(s, taborok) {
     }
   });
 
-  return h('article', { className: 'segito' },
+  return h('article', { className: `segito szint-${szint(taborok.length)}` },
     h('div', { className: 'nevsor' },
       h('h2', {}, s.nev),
       h('button', { type: 'button', className: 'szoveges', 'aria-label': `${s.nev} szerkesztése`, onclick: () => segitoAblak(segitoje(s.id)) }, 'Szerkesztés')),
@@ -200,7 +262,7 @@ function segitoDoboz(s, taborok) {
           ontoggle: (e) => (e.target.open ? nyitott.add(s.id) : nyitott.delete(s.id))
         },
         h('summary', { 'data-fokusz': `taborok-${s.id}` }, `${taborok.length} táborban segített`),
-        h('ul', {}, taborok.map((t) => h('li', {}, h('a', { href: `#tabor/${t.id}` }, t.nev)))))
+        h('ul', {}, taborok.map((t) => h('li', {}, h('a', { href: `#tabor/${t.id}` }, evvel(t))))))
       : h('p', { className: 'halvany nincs' }, 'Még nem segített táborban')
   );
 }
@@ -209,7 +271,7 @@ function taborokOldal() {
   const letszam = new Map();
   for (const j of allapot.jelenlet) letszam.set(j.taborId, (letszam.get(j.taborId) || 0) + 1);
   const lista = (taborok) => h('ul', { className: 'taborlista' }, taborok.map((t) => h('li', {},
-    h('a', { href: `#tabor/${t.id}` }, t.nev),
+    h('a', { href: `#tabor/${t.id}` }, evvel(t)),
     h('span', { className: 'halvany' }, [t.felnapok && `${t.felnapok} félnap`, `${letszam.get(t.id) || 0} segítő`].filter(Boolean).join(', ')))));
   const tervezett = allapot.taborok.filter((t) => t.allapot === 'tervezett');
   const megvolt = allapot.taborok.filter((t) => t.allapot === 'megvolt').reverse();
@@ -231,7 +293,7 @@ function taborOldal(t) {
   return [
     h('a', { className: 'vissza', href: '#taborok' }, 'Vissza a táborokhoz'),
     h('div', { className: 'fejsor' },
-      h('h1', {}, t.nev),
+      h('h1', {}, evvel(t)),
       h('span', { className: `cimke ${t.allapot}` }, megvolt ? 'Megvolt' : 'Tábor előtt'),
       gomb('Szerkesztés', () => taborAblak(t), 'szoveges')),
     resztvevok.length ? beosztas(t, resztvevok)
@@ -387,15 +449,17 @@ function osszevonoAblak(s) {
 
 function taborAblak(t) {
   const nev = mezo('Név és sorszám', { value: t?.nev || '', autocomplete: 'off' });
+  const ev = mezo('Év', { type: 'number', min: 1950, max: 2100, value: t ? t.ev || '' : new Date().getFullYear() });
   const db = mezo('Hány félnapból áll?', { type: 'number', min: 0, max: MAX_FELNAP, value: t ? t.felnapok : 5 });
 
-  urlapAblak(t ? 'Tábor szerkesztése' : 'Új tábor', [nev.elem, db.elem], t ? 'Mentés' : 'Létrehozás', () => {
+  urlapAblak(t ? 'Tábor szerkesztése' : 'Új tábor', [nev.elem, ev.elem, db.elem], t ? 'Mentés' : 'Létrehozás', () => {
     const felnapok = db.input.value;
     const id = t?.id || ujId();
-    const ment = () => modosit({ tipus: t ? 'taborModositas' : 'ujTabor', id, nev: nev.input.value, felnapok });
+    const ment = () => modosit({ tipus: t ? 'taborModositas' : 'ujTabor', id, nev: nev.input.value, ev: ev.input.value, felnapok });
     const elveszne = t && allapot.jelenlet.some((j) => j.taborId === t.id && j.felnapok.some((f) => f > felnapSzam(felnapok)));
     if (elveszne) {
       egyediNev(allapot.taborok, nev.input.value, t.id, 'tábor');
+      evSzam(ev.input.value);
       megerosites('Kevesebb félnap', `A(z) ${felnapok}. félnap utáni bejelölések törlődnek.`, 'Mentés', ment);
       return;
     }
@@ -436,7 +500,9 @@ async function fajlBetoltese(fajl) {
     const uj = vegrehajt(allapot, { tipus: 'betoltes', adatok });
     const segito = uj.segitok.length - allapot.segitok.length;
     const tabor = uj.taborok.length - allapot.taborok.length;
-    megerosites('Adatok betöltése', `${segito} új segítő és ${tabor} új tábor kerül be. A meglévő adatok megmaradnak.`,
+    const evvelVan = (a) => a.taborok.filter((t) => t.ev).length;
+    const potoltEv = evvelVan(uj) - evvelVan(allapot);
+    megerosites('Adatok betöltése', `${segito} új segítő és ${tabor} új tábor kerül be, és ${potoltEv} tábornál kerül be az év. A meglévő adatok megmaradnak.`,
       'Betöltöm', () => modosit({ tipus: 'betoltes', adatok }));
   } catch (hiba) {
     hibat(hiba.message);
