@@ -20,16 +20,17 @@
 </header>
 <p id="proba" hidden>Próbaüzem: kitalált adatokat látsz, és a változtatásaid csak ebben a böngészőben maradnak meg.</p>
 <p id="hiba" role="alert" hidden></p>
-<div class="keret savok">
+<div class="keret savok" id="savok" hidden>
   <nav aria-label="Oldalak">
     <a href="#segitok">Segítők</a>
     <a href="#taborok">Táborok</a>
   </nav>
   <details id="menu">
-    <summary aria-label="Adatok mentése és betöltése" title="Adatok mentése és betöltése">⋯</summary>
+    <summary aria-label="További műveletek" title="További műveletek">⋯</summary>
     <div>
       <button type="button" id="mentes">Biztonsági mentés letöltése</button>
       <button type="button" id="betoltes">Adatok betöltése fájlból</button>
+      <button type="button" id="kilepes">Kilépés ebből a böngészőből</button>
     </div>
   </details>
   <input type="file" id="fajl" accept=".json,application/json" hidden>

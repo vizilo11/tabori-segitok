@@ -2,28 +2,60 @@
  * Tábori segítők: a Google-táblázatot olvasó és író szkript.
  * Ezt a fájlt teljes egészében másold be a táblázathoz tartozó Apps Script szerkesztőbe.
  *
+ * A közös jelszó nem ide kerül, hanem a Project Settings → Script Properties részbe,
+ * JELSZO néven. Beállítás után futtasd egyszer a jelszoEllenorzes függvényt.
+ *
  * @OnlyCurrentDoc
  */
 
 var LAPOK = {
-  segitok: { nev: 'Segítők', fejlec: ['Azonosító', 'Név', 'Más nevek'] },
+  segitok: { nev: 'Segítők', fejlec: ['Azonosító', 'Név', 'Más nevek', 'Email'] },
   taborok: { nev: 'Táborok', fejlec: ['Azonosító', 'Név', 'Félnapok száma', 'Állapot', 'Év'] },
   jelenlet: { nev: 'Jelenlét', fejlec: ['Tábor azonosító', 'Segítő azonosító', 'Félnapok', 'Tábor', 'Segítő'] }
 };
 
 function doGet() {
-  return valasz(function () { return zarral(function () { return beolvas(); }); });
+  // Adatot csak a doPost ad ki, jelszóval: a címben küldött jelszó naplókba kerülhetne.
+  return valasz(function () { throw new Error('Az adatokhoz jelszó kell. Frissítsd az oldalt.'); });
 }
 
 function doPost(keres) {
   return valasz(function () {
-    var muvelet = JSON.parse(keres.postData.contents);
+    var adat = JSON.parse(keres.postData.contents);
+    if (egysegesJelszo(adat.jelszo) !== beallitottJelszo()) {
+      Utilities.sleep(1500); // lassítja a próbálgatást
+      var hiba = new Error('Hibás jelszó.');
+      hiba.rosszJelszo = true;
+      throw hiba;
+    }
     return zarral(function () {
-      var uj = vegrehajt(beolvas(), muvelet);
+      var a = beolvas();
+      if (!adat.muvelet) return a;
+      var uj = vegrehajt(a, adat.muvelet);
       kiir(uj);
       return uj;
     });
   });
+}
+
+function egysegesJelszo(jelszo) {
+  return String(jelszo || '').normalize('NFC').trim();
+}
+
+// Ha nincs rendesen beállítva jelszó, senki nem kap adatot.
+function beallitottJelszo() {
+  var jelszo = egysegesJelszo(PropertiesService.getScriptProperties().getProperty('JELSZO'));
+  if (jelszo.length < 10) {
+    throw new Error('A Google-szkriptben nincs beállítva legalább 10 karakteres JELSZO.');
+  }
+  return jelszo;
+}
+
+// Kézzel futtatható: megmondja, hogy a jelszó és a táblázat is rendben van-e.
+function jelszoEllenorzes() {
+  beallitottJelszo();
+  beolvas();
+  console.log('Rendben, a jelszó be van állítva.');
 }
 
 function valasz(feladat) {
@@ -31,7 +63,7 @@ function valasz(feladat) {
   try {
     eredmeny = { allapot: feladat() };
   } catch (hiba) {
-    eredmeny = { hiba: hiba.message };
+    eredmeny = { hiba: hiba.message, rosszJelszo: hiba.rosszJelszo === true };
   }
   return ContentService.createTextOutput(JSON.stringify(eredmeny)).setMimeType(ContentService.MimeType.JSON);
 }
@@ -63,11 +95,6 @@ function lap(leiras) {
 function sorok(leiras) {
   var l = lap(leiras);
   var ertekek = l.getRange(1, 1, Math.max(l.getLastRow(), 1), leiras.fejlec.length).getDisplayValues();
-  // A régebbi táblázatokban volt Email oszlop; emailcímet már nem tárolunk.
-  if (leiras === LAPOK.segitok && ertekek[0][2] === 'Email') {
-    l.deleteColumn(3);
-    return sorok(leiras);
-  }
   // Régebbi táblázatban még hiányozhat egy később bevezetett oszlop fejléce.
   if (ertekek.shift().indexOf('') >= 0) {
     l.getRange(1, 1, 1, leiras.fejlec.length).setValues([leiras.fejlec]).setFontWeight('bold');
@@ -85,7 +112,7 @@ function beolvas() {
 
   var a = uresAllapot();
   sorok(LAPOK.segitok).forEach(function (s) {
-    if (tisztit(s[1])) a.segitok.push({ id: azonosito(s[0]), nev: tisztit(s[1]), masNevek: tisztit(s[2]) });
+    if (tisztit(s[1])) a.segitok.push({ id: azonosito(s[0]), nev: tisztit(s[1]), masNevek: tisztit(s[2]), email: tisztit(s[3]) });
   });
   sorok(LAPOK.taborok).forEach(function (s) {
     if (!tisztit(s[1])) return;
@@ -116,7 +143,7 @@ function kiir(a) {
   a.taborok.forEach(function (t) { taborNev[t.id] = t.nev; });
   a.segitok.forEach(function (s) { segitoNev[s.id] = s.nev; });
 
-  lapotIr(LAPOK.segitok, a.segitok.map(function (s) { return [s.id, s.nev, s.masNevek]; }));
+  lapotIr(LAPOK.segitok, a.segitok.map(function (s) { return [s.id, s.nev, s.masNevek, s.email]; }));
   lapotIr(LAPOK.taborok, a.taborok.map(function (t) {
     return [t.id, t.nev, String(t.felnapok), t.allapot === 'megvolt' ? 'megvolt' : 'tábor előtt', t.ev ? String(t.ev) : ''];
   }));

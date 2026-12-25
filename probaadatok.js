@@ -1,8 +1,8 @@
 // Kitalált adatok a próbaüzemhez.
 const PROBAADATOK = {
   segitok: [
-    { nev: 'Minta Anna', masNevek: 'Panni' },
-    { nev: 'Próba Bence', masNevek: '' },
+    { nev: 'Minta Anna', email: 'anna@example.com', masNevek: 'Panni' },
+    { nev: 'Próba Bence', email: 'bence@example.com', masNevek: '' },
     { nev: 'Példa Csilla', masNevek: 'Csilla néni' },
     { nev: 'Teszt Dániel', masNevek: 'Dani' },
     { nev: 'Kitalált Őrs', masNevek: '' }

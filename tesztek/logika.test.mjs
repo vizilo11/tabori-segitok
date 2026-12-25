@@ -11,7 +11,9 @@ vm.runInContext(olvas('logika.js'), L);
 const futtat = (...muveletek) => sima(muveletek.reduce((a, m) => L.vegrehajt(a, m), L.uresAllapot()));
 
 // A Google-táblázat kicsinyített mása, hogy a bemásolandó szkriptet is ki lehessen próbálni.
-function hamisGoogle() {
+const JELSZO = 'Árvíztűrő-2026';
+
+function hamisGoogle(tulajdonsagok = { JELSZO }) {
   const lapok = {};
   const ujLap = () => {
     const cellak = [];
@@ -21,7 +23,6 @@ function hamisGoogle() {
       getMaxRows: () => 1000,
       insertRowsAfter() {},
       setFrozenRows() {},
-      deleteColumn: (c) => cellak.forEach((s) => s.splice(c - 1, 1)),
       getRange: (r, c, db, szel) => {
         const tart = {
           setNumberFormat: () => tart,
@@ -43,20 +44,25 @@ function hamisGoogle() {
   const kornyezet = vm.createContext({
     SpreadsheetApp: { getActiveSpreadsheet: () => tabla, flush() {} },
     LockService: { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }) },
-    Utilities: { getUuid: () => `uuid-${++sorszam}` },
+    Utilities: { getUuid: () => `uuid-${++sorszam}`, sleep() {} },
+    PropertiesService: { getScriptProperties: () => ({ getProperty: (nev) => tulajdonsagok[nev] ?? null }) },
+    console: { log() {} },
     ContentService: { MimeType: { JSON: 'json' }, createTextOutput: (t) => ({ setMimeType: () => t }) }
   });
   vm.runInContext(olvas('apps-script/Kod.gs'), kornyezet);
   return {
     lapok,
-    get: () => JSON.parse(kornyezet.doGet()),
-    post: (m) => JSON.parse(kornyezet.doPost({ postData: { contents: JSON.stringify(m) } }))
+    kornyezet,
+    tulajdonsagok,
+    nyers: (adat) => JSON.parse(kornyezet.doPost({ postData: { contents: JSON.stringify(adat) } })),
+    get() { return this.nyers({ jelszo: JELSZO }); },
+    post(muvelet) { return this.nyers({ jelszo: JELSZO, muvelet }); }
   };
 }
 
 const alap = [
   { tipus: 'ujSegito', id: 's1', nev: 'Minta Anna' },
-  { tipus: 'ujSegito', id: 's2', nev: 'Próba Őrs' },
+  { tipus: 'ujSegito', id: 's2', nev: 'Próba Őrs', email: 'ors@example.com' },
   { tipus: 'ujTabor', id: 't1', nev: 'Tábor 1', ev: '2026', felnapok: '4' },
   { tipus: 'segitoTaborba', taborId: 't1', segitoId: 's1' },
   { tipus: 'felnap', taborId: 't1', segitoId: 's1', felnap: 3, ottVan: true },
@@ -73,8 +79,9 @@ test('megismételt kérés nem duplikál', () => {
   assert.deepEqual(futtat(...alap, alap[0], alap[2], alap[3]), futtat(...alap));
 });
 
-test('foglalt név és hibás félnapszám elutasítva', () => {
+test('foglalt név, hibás email és félnapszám elutasítva', () => {
   assert.throws(() => futtat(...alap, { tipus: 'ujSegito', id: 'x', nev: ' minta  ANNA ' }), /Már van ilyen/);
+  assert.throws(() => futtat(...alap, { tipus: 'segitoModositas', id: 's1', email: 'nem email' }), /emailcím/);
   assert.throws(() => futtat({ tipus: 'ujTabor', id: 't', nev: 'X', felnapok: '2.5' }), /félnapok/);
 });
 
@@ -87,7 +94,7 @@ test('összevonás: a táborok átkerülnek, a közös tábor félnapjai egyesü
     { tipus: 'segitoTaborba', taborId: 't1', segitoId: 's2' },
     { tipus: 'felnap', taborId: 't1', segitoId: 's2', felnap: 4, ottVan: true },
     { tipus: 'osszevonas', mit: 's2', mibe: 's1' });
-  assert.deepEqual(a.segitok, [{ id: 's1', nev: 'Minta Anna', masNevek: 'Próba Őrs' }]);
+  assert.deepEqual(a.segitok, [{ id: 's1', nev: 'Minta Anna', masNevek: 'Próba Őrs', email: 'ors@example.com' }]);
   assert.deepEqual(a.jelenlet, [{ taborId: 't1', segitoId: 's1', felnapok: [1, 3, 4] }]);
 });
 
@@ -129,7 +136,7 @@ test('Google-szkript: ugyanazt az állapotot adja, mint a böngésző, és meg i
 test('Google-szkript: a táblázatba kézzel beírt sor tartós azonosítót kap', () => {
   const g = hamisGoogle();
   g.get();
-  g.lapok['Segítők'].cellak[1] = ['', 'Kézzel Beírt', ''];
+  g.lapok['Segítők'].cellak[1] = ['', 'Kézzel Beírt', '', ''];
   const elso = g.get();
   assert.equal(elso.allapot.segitok[0].id, 'uuid-1');
   assert.deepEqual(g.get(), elso);
@@ -146,17 +153,51 @@ test('Google-szkript: az Év oszlop nélküli, régebbi táblázat adatai megmar
   assert.deepEqual(g.get().allapot, futtat(...alap));
 });
 
-test('Google-szkript: a régi Email oszlopot törli, a más nevek megmaradnak', () => {
+test('Google-szkript: jelszó nélkül nem ad ki adatot, és nem módosít', () => {
   const g = hamisGoogle();
-  g.get();
-  g.lapok['Segítők'].cellak.splice(0, 1, ['Azonosító', 'Név', 'Email', 'Más nevek'], ['s1', 'Minta Anna', 'anna@example.com', 'Panni']);
-  assert.deepEqual(g.get().allapot.segitok, [{ id: 's1', nev: 'Minta Anna', masNevek: 'Panni' }]);
-  assert.deepEqual(g.lapok['Segítők'].cellak, [['Azonosító', 'Név', 'Más nevek'], ['s1', 'Minta Anna', 'Panni']]);
+  g.post(alap[1]);
+  const elotte = JSON.stringify(g.lapok['Segítők'].cellak);
+  const kiserletek = [
+    JSON.parse(g.kornyezet.doGet({ parameter: { jelszo: JELSZO } })),
+    ...[undefined, null, '', 'rossz', JELSZO.toLowerCase(), [JELSZO, 'x'], {}].flatMap((jelszo) => [
+      g.nyers({ jelszo }), g.nyers({ jelszo, muvelet: { tipus: 'segitoTorles', id: 's2' } })]),
+    g.nyers({ tipus: 'segitoTorles', id: 's2' }) // a régi, jelszó nélküli kérésforma
+  ];
+  for (const valasz of kiserletek) {
+    assert.ok(valasz.hiba);
+    assert.equal(valasz.allapot, undefined);
+  }
+  assert.equal(kiserletek[1].rosszJelszo, true);
+  assert.equal(JSON.stringify(g.lapok['Segítők'].cellak), elotte);
 });
 
-test('emailcím sem művelettel, sem betöltéssel nem kerül az adatok közé', () => {
-  const a = futtat(
-    { tipus: 'ujSegito', id: 's1', nev: 'Minta Anna', email: 'anna@example.com' },
-    { tipus: 'betoltes', adatok: { segitok: [{ nev: 'Próba Őrs', email: 'ors@example.com' }], taborok: [] } });
-  assert.doesNotMatch(JSON.stringify(a), /email|@/);
+test('Google-szkript: beállított jelszó nélkül senkit nem enged be', () => {
+  for (const ertek of [undefined, '', '   ', 'rovid']) {
+    const g = hamisGoogle({ JELSZO: ertek });
+    for (const jelszo of [undefined, '', '   ', ertek]) {
+      const valasz = g.nyers({ jelszo });
+      assert.match(valasz.hiba, /nincs beállítva/);
+      assert.equal(valasz.allapot, undefined);
+    }
+    assert.throws(() => g.kornyezet.jelszoEllenorzes(), /nincs beállítva/);
+  }
+  hamisGoogle().kornyezet.jelszoEllenorzes();
+});
+
+test('Google-szkript: másképp kódolt ékezettel és szóközzel is jó a jelszó', () => {
+  assert.ok(hamisGoogle().nyers({ jelszo: ` ${JELSZO.normalize('NFD')} ` }).allapot);
+});
+
+test('Google-szkript: az Email nélküli, régebbi táblázat adatai megmaradnak', () => {
+  const g = hamisGoogle();
+  g.post(alap[0]);
+  g.lapok['Segítők'].cellak.forEach((s) => s.pop());
+  assert.deepEqual(g.get().allapot.segitok, [{ id: 's1', nev: 'Minta Anna', masNevek: '', email: '' }]);
+  assert.deepEqual(g.lapok['Segítők'].cellak[0], ['Azonosító', 'Név', 'Más nevek', 'Email']);
+});
+
+test('betöltéskor a meglévő segítő megkapja a hiányzó emailt, de a meglévőt nem írja felül', () => {
+  const a = futtat(...alap, { tipus: 'betoltes', adatok: { taborok: [], segitok: [
+    { nev: 'Minta Anna', email: 'anna@example.com' }, { nev: 'Próba Őrs', email: 'masik@example.com' }] } });
+  assert.deepEqual(a.segitok.map((s) => s.email), ['anna@example.com', 'ors@example.com']);
 });
