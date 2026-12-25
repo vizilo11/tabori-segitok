@@ -96,9 +96,13 @@ input::placeholder { color: var(--halvany); opacity: 1; }
 .nevsor { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; }
 .nevsor h2, .nevsor h3 { margin: 0; font-size: 1.125rem; line-height: 1.35; overflow-wrap: anywhere; }
 .nevsor button, .nevsor a { font-size: .875rem; flex: none; }
-.emailsor { display: flex; align-items: center; gap: .5rem; margin: .5rem 0; }
-.emailsor input { flex: 1; background: none; border-color: transparent transparent var(--vonal); border-radius: 0; padding: .25rem 0; }
-.emailsor input:hover, .emailsor input:focus { border-bottom-color: var(--kek); }
+.ikonok { display: flex; flex: none; align-self: flex-start; margin: -.125rem -.375rem 0 0; }
+.ikon { position: relative; display: grid; place-items: center; width: 2rem; height: 2rem; padding: 0; border: 0; border-radius: 4px; background: none; color: var(--kek); }
+.ikon:hover, button.ikon:hover { background: rgb(28 42 74 / .12); }
+.ikon svg { width: 1.25rem; height: 1.25rem; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.buborek { display: none; position: absolute; top: 100%; right: 0; z-index: 5; width: max-content; max-width: 15rem; padding: .375rem .75rem; border-radius: 4px; background: var(--tinta); color: #fff; font-size: .9375rem; overflow-wrap: anywhere; box-shadow: 0 4px 14px rgb(28 42 74 / .3); }
+.buborek > span { display: block; }
+.ikon:hover > .buborek, .ikon:focus > .buborek { display: block; }
 .cimek { display: grid; gap: .5rem; margin-top: 1.25rem; }
 .cimek p { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; }
 .belepo { max-width: 24rem; margin: 2rem auto; }

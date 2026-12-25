@@ -10,12 +10,12 @@ let sor = Promise.resolve(); // a mentések sorban, egymás után mennek ki
 let fuggoben = 0;
 let kereses = '';
 // Az évszűrők állapota. minden: true, ha mindegyik kiválasztott évnek illeszkednie kell.
-const segitoSzuro = { evek: new Set(), minden: false, nyitva: false };
+const segitoSzuro = { evek: new Set(), minden: false, nyitva: false, alapEvek: 4 }; // induláskor az utolsó 4 év
 const taborSzuro = { evek: new Set(), minden: false, nyitva: false };
 const nyitott = new Set(); // a kinyitott listák azonosítói
 
 // A segítők dobozának színe: legalább hány táborban segített. (stilus.css: .szint-0 … .szint-5)
-const SZINTEK = [0, 2, 5, 10, 20, 40];
+const SZINTEK = [0, 4, 9, 16, 26, 41];
 const szint = (db) => SZINTEK.findLastIndex((hatar) => db >= hatar);
 
 const $ = (id) => document.getElementById(id);
@@ -66,10 +66,10 @@ async function betoltAdatok() {
 
 // Azonnal megjeleníti a változást, a mentés a háttérben történik.
 // Hibás adatnál kivételt dob, és semmi nem változik.
-function modosit(muvelet, { rajzolas = true } = {}) {
+function modosit(muvelet) {
   allapot = vegrehajt(allapot, muvelet);
   hibat('');
-  if (rajzolas) rajzol();
+  rajzol();
 
   if (probauzem) {
     localStorage.setItem(HELYI_KULCS, JSON.stringify(allapot));
@@ -162,16 +162,20 @@ function segitokOldal() {
 
   function evreIllik(s) {
     const { evek, minden } = segitoSzuro;
-    if (!evek.size) return true;
+    // Aki még nem volt táborban, mindig látszik, különben az új segítő eltűnne a szűrő mögött.
+    if (!evek.size || !taborai.get(s.id).length) return true;
     const segitett = new Set(taborai.get(s.id).map((t) => t.ev));
     return minden ? [...evek].every((ev) => segitett.has(ev)) : [...evek].some((ev) => segitett.has(ev));
   }
 
   function szur() {
-    const lista = allapot.segitok.filter((s) => illik(s, kereses) && evreIllik(s)).sort(nevSzerint);
+    const talalat = allapot.segitok.filter((s) => illik(s, kereses));
+    const lista = talalat.filter(evreIllik).sort(nevSzerint);
+    const kimaradt = kereses.trim() ? talalat.length - lista.length : 0;
     racs.replaceChildren(...lista.map((s) => segitoDoboz(s, taborai.get(s.id))));
     darab.textContent = !allapot.segitok.length ? 'Még nincs segítő. Vedd fel az elsőt az „Új segítő” gombbal.'
       : lista.length ? `${lista.length} segítő` : 'Nincs a keresésnek megfelelő segítő.';
+    if (kimaradt) darab.append(` A többi évben még ${kimaradt} találat van. `, gomb('Keresés minden évben', () => { segitoSzuro.evek.clear(); rajzol(); }, 'szoveges'));
   }
 
   const mezo = h('input', {
@@ -197,6 +201,10 @@ function jelmagyarazat() {
 function evszuro(szuro, taborok, szur, modFeliratok) {
   const { evek } = szuro;
   const valaszthato = [...new Set(taborok.map((t) => t.ev).filter(Boolean))].sort((a, b) => b - a);
+  if (szuro.alapEvek && valaszthato.length) {
+    valaszthato.slice(0, szuro.alapEvek).forEach((ev) => evek.add(ev));
+    szuro.alapEvek = 0; // csak egyszer, utána a felhasználó választása számít
+  }
   for (const ev of evek) if (!valaszthato.includes(ev)) evek.delete(ev);
   if (!valaszthato.length) return null;
 
@@ -233,40 +241,39 @@ function evszuro(szuro, taborok, szur, modFeliratok) {
 }
 
 function segitoDoboz(s, taborok) {
-  const uzenet = h('p', { className: 'mezohiba', role: 'alert', hidden: true });
-  const level = h('a', { className: 'level', 'aria-label': `Levél írása: ${s.nev}` }, 'Írok');
-  const linket = (cim) => { level.href = `mailto:${encodeURIComponent(cim).replace('%40', '@')}`; level.hidden = !cim; };
-  linket(s.email);
-
-  const email = h('input', {
-    type: 'email', value: s.email, placeholder: 'emailcím megadása', 'aria-label': `${s.nev} emailcíme`,
-    autocomplete: 'off', 'data-fokusz': `email-${s.id}`,
-    onkeydown: (e) => { if (e.key === 'Enter') email.blur(); },
-    onchange: () => {
-      try {
-        // Nem rajzolunk újra, hogy a következő mezőre kattintás ne vesszen el.
-        modosit({ tipus: 'segitoModositas', id: s.id, email: email.value }, { rajzolas: false });
-        linket(segitoje(s.id).email);
-        uzenet.hidden = true;
-      } catch (hiba) {
-        uzenet.textContent = hiba.message;
-        uzenet.hidden = false;
-      }
-    }
-  });
-
   return h('article', { className: `doboz segito szint-${szint(taborok.length)}` },
     h('div', { className: 'nevsor' },
       h('h2', {}, s.nev),
-      h('button', { type: 'button', className: 'szoveges', 'aria-label': `${s.nev} szerkesztése`, onclick: () => segitoAblak(segitoje(s.id)) }, 'Szerkesztés')),
-    h('div', { className: 'emailsor' }, email, level),
-    uzenet,
+      h('div', { className: 'ikonok' },
+        s.email && sugo('boritek', 'Emailcím', [s.email]),
+        s.masNevek && sugo('nevjegy', 'Más nevei', s.masNevek.split(',').map((nev) => nev.trim()).filter(Boolean)),
+        h('button', {
+          type: 'button', className: 'ikon', title: 'Szerkesztés', 'aria-label': `${s.nev} szerkesztése`,
+          'data-fokusz': `szerkesztes-${s.id}`, onclick: () => segitoAblak(segitoje(s.id))
+        }, ikon('ceruza')))),
     taborok.length
       ? lenyilo(`taborok-${s.id}`, `${taborok.length} tábor`,
           taborok.map((t) => h('a', { href: `#tabor/${t.id}` }, evvel(t))))
-      : h('p', { className: 'halvany nincs' }, 'Még nem volt táborban'),
-    s.masNevek && lenyilo(`nevek-${s.id}`, 'Más nevei', s.masNevek.split(',').map((nev) => nev.trim()).filter(Boolean))
+      : h('p', { className: 'halvany nincs' }, 'Még nem volt táborban')
   );
+}
+
+const IKONOK = {
+  boritek: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 7l8.5 6 8.5-6"/>',
+  nevjegy: '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10.5" r="2"/><path d="M5.5 16c.5-3 5.5-3 6 0M15 10h3M15 14h3"/>',
+  ceruza: '<path d="M4 20l1-4.5L16.5 4l3.5 3.5L8.5 19z"/><path d="M14 6.5l3.5 3.5"/>'
+};
+
+function ikon(nev) {
+  const sablon = document.createElement('template');
+  sablon.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${IKONOK[nev]}</svg>`;
+  return sablon.content.firstChild;
+}
+
+// Ikon, amely fölé víve az egeret (telefonon koppintásra) megjelennek a sorok.
+function sugo(nev, cim, sorok) {
+  return h('span', { className: 'ikon', tabIndex: 0, role: 'img', 'aria-label': `${cim}: ${sorok.join(', ')}` },
+    ikon(nev), h('span', { className: 'buborek' }, sorok.map((sor) => h('span', {}, sor))));
 }
 
 // Kinyitható lista, amely újrarajzolás után is nyitva marad.
