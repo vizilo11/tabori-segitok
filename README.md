@@ -1,8 +1,8 @@
 # Tábori segítők
 
-Webes nyilvántartás a matektáborok segítőiről: ki melyik táborban segített és a következő táborban melyik félnapokon tud ott lenni.
+Webes nyilvántartás a matektáborok segítőiről: ki melyik táborban segített, mi az emailcíme, és a következő táborban melyik félnapokon tud ott lenni.
 
-Az oldal GitHub Pagesen fut, az adatok egy Google-táblázatban vannak. Belépés nincs: aki ismeri az oldal címét, látja és szerkesztheti az adatokat. Emailcímeket ezért nem tárol. Neveket ne tegyél ebbe a repóba.
+Az oldal GitHub Pagesen fut, az adatok egy Google-táblázatban vannak. Megnyitni a táborvezetők közös jelszavával lehet. A jelszót a Google-szkript ellenőrzi: nélküle nem ad ki adatot, és nem is módosít. A jelszót, neveket és emailcímeket ne tedd ebbe a repóba, mert nyilvános.
 
 ## Beállítás
 
@@ -10,13 +10,16 @@ Az oldal GitHub Pagesen fut, az adatok egy Google-táblázatban vannak. Belépé
 
 1. Nyiss egy új Google-táblázatot: <https://sheets.new>. Adj neki nevet, például „Tábori segítők”.
 2. Bővítmények → Apps Script. Töröld, ami a szerkesztőben van, és másold be az [apps-script/Kod.gs](apps-script/Kod.gs) teljes tartalmát. Mentsd el (Ctrl+S).
-3. Telepítés → Új telepítés, a fogaskeréknél válaszd a „Webalkalmazás” típust.
+3. Állítsd be a közös jelszót: bal oldalt a fogaskerék (Project Settings) → Script Properties → Add script property. A neve `JELSZO`, az értéke a legalább 10 karakteres jelszó. Utána a szerkesztőben válaszd ki a `jelszoEllenorzes` függvényt, és nyomd meg a Run gombot; a „Rendben” üzenetnek kell megjelennie.
+4. Telepítés → Új telepítés, a fogaskeréknél válaszd a „Webalkalmazás” típust.
    - Végrehajtás a következőként: **Én**
    - Hozzáféréssel rendelkezik: **Bárki** (ne a „Bárki, aki rendelkezik Google-fiókkal”)
-4. Telepítés, majd engedélyezd a hozzáférést. Ha a Google azt írja, hogy nem ellenőrizte az alkalmazást: Speciális → Ugrás a projekthez. Ez a saját szkripted, és csak ehhez a táblázathoz fér hozzá.
-5. Másold ki a webalkalmazás címét (`https://script.google.com/macros/s/…/exec`), és írd be a [beallitas.js](beallitas.js) fájlba az idézőjelek közé.
+5. Telepítés, majd engedélyezd a hozzáférést. Ha a Google azt írja, hogy nem ellenőrizte az alkalmazást: Speciális → Ugrás a projekthez. Ez a saját szkripted, és csak ehhez a táblázathoz fér hozzá.
+6. Másold ki a webalkalmazás címét (`https://script.google.com/macros/s/…/exec`), és írd be a [beallitas.js](beallitas.js) fájlba az idézőjelek közé.
 
 Amíg a cím üres, az oldal próbaadatokkal működik.
+
+A jelszó cseréjéhez elég a `JELSZO` értékét átírni, újratelepíteni nem kell. A régi jelszóval ezután senki nem tud belépni.
 
 ### 2. Az oldal
 
